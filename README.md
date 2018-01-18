@@ -1,1 +1,1 @@
-# elekore
+# Elekore - Electricity price forecasting
