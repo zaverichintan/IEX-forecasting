@@ -1,0 +1,40 @@
+# Elekore — Python dependencies
+#
+# Target interpreter: CPython 3.7 (64-bit).
+#
+# These pins match the era the notebooks were written in. PyFlux has not been
+# released since 0.4.15 (2017) and does not build on Python 3.11+, so a 3.7
+# environment is the path of least resistance. If you need to run on a newer
+# interpreter, replace PyFlux with an equivalent statsmodels ARIMAX/VARMAX model
+# and lift the pandas pins.
+#
+#   python3.7 -m venv .venv
+#   source .venv/bin/activate      # Windows: .venv\Scripts\activate
+#   pip install --upgrade pip setuptools wheel
+#   pip install -r requirements.txt
+
+# --- core analysis stack ---------------------------------------------------
+numpy==1.16.6
+pandas==0.23.4            # notebooks use pre-1.0 pandas idioms (convert_objects, DataFrame.append)
+scipy==1.2.3
+patsy==0.5.1              # formula parsing for ARIMAX
+matplotlib==2.2.5
+scikit-learn==0.20.4      # RMSE / MinMaxScaler / LabelEncoder
+numdifftools==0.9.39      # Hessian for PyFlux MLE fits
+
+# --- time-series models ----------------------------------------------------
+pyflux==0.4.15            # ARIMA / ARIMAX / VARMA / VARMAX
+
+# --- notebook environment --------------------------------------------------
+jupyter==1.0.0
+
+# --- data access -----------------------------------------------------------
+openpyxl==2.6.4           # .xlsx input sheets
+xlrd==1.2.0               # legacy .xls input sheets
+pymongo==3.10.1           # python-server-integration/ notebooks (MongoDB)
+
+# --- optional: only for tut_scripts/Multi-variate-LSTM*.ipynb --------------
+# Keras 2.2.4 on the TensorFlow 1.x API. Large download; omit if you only run
+# the demand, temperature and supply models.
+#keras==2.2.4
+#tensorflow==1.15.0
