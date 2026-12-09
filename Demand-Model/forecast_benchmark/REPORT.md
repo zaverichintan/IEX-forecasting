@@ -1,0 +1,208 @@
+# Demand and generation forecasting: results
+
+Scope: daily electricity **demand** and **generation** for Maharashtra. One model set is
+scored on both series. Price forecasting is out of scope here.
+
+All numbers below come from the files in this folder. Images are in `results/` (demand)
+and `results_generation/` (generation). To rebuild them, run the two scripts in the
+"Reproduce" section at the end.
+
+---
+
+## 1. Data
+
+| Series | File | Period | Rows | Notes |
+| --- | --- | --- | --- | --- |
+| Demand | `../data/Daily/consolidated_to_be_used.csv` | 2014-06-01 to 2017-12-19 | 1,298 | daily, with temperature and holiday flags |
+| Generation | `../../../Generation-Supply-Model/data/Maharashtra-Gen-Consolidated.xlsx` | 2016-01-01 to 2016-12-31 | 366 | daily, 10 fuels; the 2017 rows in the file are all zero |
+
+Demand has 3.5 years, so it gets a 356-day holdout (the same split as the original
+notebooks) and a rolling 30-day backtest. Generation has one year, so it gets the last
+90 days as holdout.
+
+![Demand over time](results/01_history_split.png)
+
+---
+
+## 2. Models
+
+Eleven models, from simple baselines to a gradient boosting model:
+
+| Model | Family | Inputs |
+| --- | --- | --- |
+| SeasonalNaive(7) | baseline | same weekday of last week |
+| RandomWalkDrift | baseline | last value plus average growth |
+| WeeklyMean | baseline | mean per weekday of the train set |
+| AutoETS | exponential smoothing | demand or generation only |
+| AutoTheta | theta decomposition | series only |
+| MSTL | STL + ETS trend | series only |
+| AutoARIMA | automatic ARIMA | series only |
+| SARIMAX+exog | state-space ARIMA | series + temperature + holiday flags + annual Fourier terms |
+| Ridge(+exog,lags) | regularised linear | calendar, temperature, flags, lags, extrapolated level |
+| LightGBM(+exog,lags) | gradient boosting | same inputs, direct multi-horizon (28-day blocks) |
+| Ensemble | mean of AutoARIMA, AutoETS, LightGBM | as above |
+
+The forecasts are multi-step (356 or 90 days ahead), not one day ahead.
+
+---
+
+## 3. Demand results
+
+### 3.1 Year holdout (356 days, 2016-12-29 to 2017-12-19)
+
+| Model | MAE | MAPE % | MASE | R² | Bias |
+| --- | --- | --- | --- | --- | --- |
+| **SARIMAX+exog** | **29.19** | **6.75** | 1.45 | **0.12** | 20.7 |
+| Ridge(+exog,lags) | 29.54 | 6.84 | 1.47 | 0.08 | 16.4 |
+| LightGBM(+exog,lags) | 29.84 | 6.96 | 1.48 | 0.07 | 15.0 |
+| Ensemble | 31.87 | 7.24 | 1.59 | -0.15 | 21.7 |
+| RandomWalkDrift | 32.73 | 7.46 | 1.63 | -0.27 | 19.1 |
+| SeasonalNaive(7) | 33.66 | 7.67 | 1.67 | -0.33 | 20.2 |
+| MSTL | 34.63 | 7.84 | 1.72 | -0.41 | 24.1 |
+| AutoETS | 35.11 | 7.94 | 1.75 | -0.44 | 25.2 |
+| AutoTheta | 35.13 | 7.95 | 1.75 | -0.45 | 25.2 |
+| AutoARIMA | 35.16 | 7.95 | 1.75 | -0.46 | 24.8 |
+| WeeklyMean | 38.92 | 8.76 | 1.94 | -0.74 | 32.2 |
+
+Bias is actual minus forecast. Every model under-forecasts: demand in 2017 sits above
+the 2014-2016 level, and no model trained on the earlier years sees that step.
+
+![Demand: actual vs forecast](results/02_forecast_overlay.png)
+
+![Demand: model comparison](results/03_metrics_year.png)
+
+The error is largest in the spring peak, February to May 2017, where demand reaches
+480-500 and the models stay near 420-450.
+
+![Demand: error by month](results/04_error_by_month.png)
+
+![Demand: diagnostics of the best model](results/05_best_model_diagnostics.png)
+
+### 3.2 Rolling 30-day backtest (5 origins, June to November 2017)
+
+| Model | MAE | MAPE % | MASE | Bias |
+| --- | --- | --- | --- | --- |
+| **WeeklyMean** | **23.18** | **5.85** | 1.16 | 0.0 |
+| Ridge(+exog,lags) | 24.39 | 6.21 | 1.22 | -4.7 |
+| SARIMAX+exog | 25.96 | 6.33 | 1.30 | 16.0 |
+| LightGBM(+exog,lags) | 27.44 | 6.91 | 1.37 | 0.6 |
+| Ensemble | 31.89 | 7.86 | 1.59 | 14.8 |
+| AutoARIMA | 33.08 | 8.23 | 1.65 | 9.7 |
+| SeasonalNaive(7) | 36.01 | 8.88 | 1.80 | 15.4 |
+| MSTL | 46.56 | 11.39 | 2.32 | 33.2 |
+| AutoTheta | 47.05 | 11.49 | 2.35 | 34.1 |
+| AutoETS | 47.10 | 11.50 | 2.35 | 34.2 |
+| RandomWalkDrift | 48.14 | 11.76 | 2.40 | 34.1 |
+
+At one month ahead the weekly profile of the last year is hard to beat. The univariate
+models fail here: they extrapolate the June decline and land 30-35 units low.
+
+![Demand: rolling backtest](results/08_rolling_backtest.png)
+
+![Demand: error by horizon](results/09_error_by_horizon.png)
+
+![Demand: MAPE per fold](results/10_fold_heatmap.png)
+
+### 3.3 What the tree model uses
+
+![Demand: feature importance](results/07_feature_importance.png)
+
+The annual cycle (two Fourier harmonics) dominates, then temperature and the election
+and holiday flags. Weekly lags matter less than the yearly shape.
+
+---
+
+## 4. Generation results
+
+Same model set. Best demand model (SARIMAX) is the reference. One change: the annual
+Fourier terms are dropped, because the training window is 9 months, shorter than one
+annual cycle. With those terms fitted, SARIMAX dropped to 25.6% MAPE.
+
+### 4.1 Holdout (90 days, 2016-10-03 to 2016-12-31)
+
+| Model | MAE | MAPE % | MASE | R² | Bias |
+| --- | --- | --- | --- | --- | --- |
+| **SARIMAX+exog** | **27.91** | **7.58** | 0.94 | -0.18 | 11.1 |
+| RandomWalkDrift | 29.92 | 8.08 | 1.01 | -0.24 | 16.3 |
+| AutoARIMA | 31.46 | 8.47 | 1.06 | -0.32 | 18.5 |
+| AutoETS | 31.74 | 8.54 | 1.07 | -0.33 | 19.0 |
+| Ensemble | 34.41 | 9.15 | 1.16 | -0.54 | 25.9 |
+| WeeklyMean | 38.75 | 10.28 | 1.31 | -0.86 | 30.5 |
+| LightGBM(+exog,lags) | 43.05 | 11.35 | 1.45 | -1.51 | 40.1 |
+| SeasonalNaive(7) | 44.79 | 11.82 | 1.51 | -1.66 | 38.0 |
+
+![Generation: actual vs forecast](results_generation/gen_02_forecast_overlay.png)
+
+![Generation: model comparison](results_generation/gen_03_metrics.png)
+
+![Generation: diagnostics](results_generation/gen_04_diagnostics.png)
+
+### 4.2 Forecast by fuel
+
+The total forecast is split with the mean weekday fuel shares of the last 28 training
+days. Coal carries 72.6% of the 2016 total, then nuclear 8.1%, gas 7.4%, wind 5.0%,
+hydro 3.8% and biomass 2.1%.
+
+![Generation: fuel mix](results_generation/gen_05_fuel_mix.png)
+
+### 4.3 Demand minus generation
+
+Demand and generation forecasts for the same 90 days. A positive gap means the state
+buys from the market; a negative gap means it has a surplus.
+
+![Demand-supply gap](results_generation/gen_06_demand_supply_gap.png)
+
+The gap is positive until mid-November, then flips negative as generation rises.
+
+---
+
+## 5. Findings
+
+1. **Feature-based models win.** With temperature, holiday flags and the annual cycle,
+   SARIMAX is best on both series: 6.75% MAPE on demand, 7.58% on generation.
+2. **The annual cycle is the main signal** in demand. Without it, the same SARIMAX model
+   is the weakest model on the generation file.
+3. **Long horizons under-forecast.** Demand for a full year is under-predicted by 15-32
+   units, because the level steps up in 2017. Treat the plan-year forecast as a shape,
+   then scale it with a known annual total, as the original notebooks do.
+4. **One month ahead is a different problem.** There the simple weekly profile wins
+   (5.9% MAPE), because the level is still inside the training window.
+5. **Trees cannot extrapolate.** LightGBM needs the level as a feature and a
+   level-scaled target; without that it lands 34 units low on the year holdout.
+
+---
+
+## 6. Limits
+
+- One state, 1,298 demand days and 366 generation days. Other states need a rerun.
+- Temperature and holiday flags in the test window are the observed values, not
+  forecasts. This is a known-covariate evaluation.
+- The generation fuel split is a shares method, not a separate model per fuel.
+- `pyflux` from the original notebooks does not install on Python 3.13, so SARIMAX
+  (statsmodels) stands in for the original ARIMAX.
+- No deep models (N-HiTS, Chronos): no `torch` build for this Python.
+- Price forecasting is out of scope. The optional stage is in `price/run_price.py`
+  (2023-2025 IEX data, a different period).
+
+---
+
+## 7. Reproduce
+
+```bash
+cd Demand-Model/forecast_benchmark
+../../.venv/bin/python run_benchmark.py                # demand: results/
+../../.venv/bin/python run_generation.py               # generation: results_generation/
+../../.venv/bin/python price/run_price.py              # optional price stage: price/results_price/
+```
+
+Metrics and predictions are written as CSV next to the charts. Outputs are deterministic:
+the random seeds and the LightGBM settings are fixed.
+
+| File | Content |
+| --- | --- |
+| `results/metrics_year_holdout.csv` | demand, 356-day holdout |
+| `results/metrics_rolling_30d.csv` | demand, rolling backtest |
+| `results/predictions_year_holdout.csv` | demand, actual and every forecast |
+| `results_generation/gen_metrics.csv` | generation, 90-day holdout |
+| `results_generation/gen_predictions.csv` | generation, actual and every forecast |
+| `results_generation/demand_supply_gap.csv` | demand minus generation, 90 days |
