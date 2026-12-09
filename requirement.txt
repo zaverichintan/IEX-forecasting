@@ -1,4 +1,4 @@
-# Elekore — Python dependencies
+# Python dependencies
 #
 # Target interpreter: CPython 3.7 (64-bit).
 #

@@ -1,4 +1,4 @@
-# Elekore - electricity demand and generation forecasting
+# Electricity demand and generation forecasting
 
 Forecasting for Indian state electricity systems. The repository holds the data
 preparation notebooks and a benchmark of modern forecasting models for daily
