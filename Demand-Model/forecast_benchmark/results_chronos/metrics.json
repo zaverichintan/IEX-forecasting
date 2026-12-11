@@ -1,0 +1,111 @@
+{
+  "model": "amazon/chronos-2",
+  "zero_shot": true,
+  "variants": {
+    "Chronos-2": "univariate",
+    "Chronos-2+temp": [
+      "Temperature"
+    ],
+    "Chronos-2+exog": [
+      "Temperature",
+      "Weekend",
+      "Occasion",
+      "GH",
+      "Election"
+    ]
+  },
+  "year_holdout": {
+    "Chronos-2+temp": {
+      "MAE": 28.1634,
+      "RMSE": 33.1557,
+      "MAPE_%": 6.5202,
+      "sMAPE_%": 6.6722,
+      "MASE": 1.4016,
+      "R2": 0.19,
+      "Bias": 15.5417,
+      "coverage_80": 63.2022
+    },
+    "Chronos-2": {
+      "MAE": 32.4866,
+      "RMSE": 39.5551,
+      "MAPE_%": 7.4251,
+      "sMAPE_%": 7.7178,
+      "MASE": 1.6167,
+      "R2": -0.1528,
+      "Bias": 21.9164,
+      "coverage_80": 59.2697
+    },
+    "Chronos-2+exog": {
+      "MAE": 35.1196,
+      "RMSE": 41.9878,
+      "MAPE_%": 8.0221,
+      "sMAPE_%": 8.3538,
+      "MASE": 1.7478,
+      "R2": -0.299,
+      "Bias": 24.032,
+      "coverage_80": 61.7978
+    }
+  },
+  "rolling_30d": {
+    "Chronos-2": {
+      "MAE": 30.3577,
+      "RMSE": 35.7893,
+      "MAPE_%": 7.5973,
+      "sMAPE_%": 7.6249,
+      "MASE": 1.5155,
+      "R2": -0.7634,
+      "Bias": 5.0595
+    },
+    "Chronos-2+temp": {
+      "MAE": 30.9628,
+      "RMSE": 36.1665,
+      "MAPE_%": 7.7066,
+      "sMAPE_%": 7.7902,
+      "MASE": 1.5457,
+      "R2": -0.8008,
+      "Bias": 6.8642
+    },
+    "Chronos-2+exog": {
+      "MAE": 31.7612,
+      "RMSE": 37.5137,
+      "MAPE_%": 7.9163,
+      "sMAPE_%": 7.9635,
+      "MASE": 1.5856,
+      "R2": -0.9374,
+      "Bias": 6.6825
+    }
+  },
+  "generation": {
+    "Chronos-2": {
+      "MAE": 36.0436,
+      "RMSE": 42.0886,
+      "MAPE_%": 9.6004,
+      "sMAPE_%": 10.0542,
+      "MASE": 1.2168,
+      "R2": -0.6268,
+      "Bias": 26.5341,
+      "coverage_80": 86.6667
+    },
+    "Chronos-2+exog": {
+      "MAE": 40.1101,
+      "RMSE": 45.8116,
+      "MAPE_%": 10.6796,
+      "sMAPE_%": 11.2572,
+      "MASE": 1.3541,
+      "R2": -0.9273,
+      "Bias": 30.9559,
+      "coverage_80": 68.8889
+    },
+    "Chronos-2+temp": {
+      "MAE": 40.8037,
+      "RMSE": 46.0228,
+      "MAPE_%": 10.8984,
+      "sMAPE_%": 11.4732,
+      "MASE": 1.3775,
+      "R2": -0.9451,
+      "Bias": 31.341,
+      "coverage_80": 81.1111
+    }
+  },
+  "seconds": 10.5
+}

@@ -1,0 +1,11 @@
+# Chronos stage. Use Python 3.12: PyTorch has no build for 3.13 on Intel macOS,
+# and torch 2.2.2 is the last version for Intel macOS.
+numpy<2
+pandas<3
+torch==2.2.2
+transformers>=4.41,<4.50
+chronos-forecasting==2.3.2
+matplotlib
+tabulate
+openpyxl
+einops

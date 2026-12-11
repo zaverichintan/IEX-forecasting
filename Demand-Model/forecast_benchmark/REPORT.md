@@ -156,10 +156,56 @@ The gap is positive until mid-November, then flips negative as generation rises.
 
 ---
 
-## 5. Findings
+## 5. Chronos-2: a pretrained model with no training
+
+Amazon Chronos-2 is a foundation model. It is used as it comes: no training on this
+data, no feature work, one call per forecast. It also returns 10% and 90% quantiles.
+The script is `run_chronos.py`. It needs PyTorch, so it runs in a separate Python 3.12
+environment (`.venv-chronos`); the repo venv on Python 3.13 has no `torch` build.
+
+Three inputs are compared: the series alone, the series with temperature as a known
+future value, and the series with temperature and the four holiday and flag columns.
+
+| Model | Year MAE | Year MAPE % | Rolling MAE | Rolling MAPE % | Gen MAE | Gen MAPE % |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chronos-2+temp | **28.16** | **6.52** | 30.96 | 7.71 | 40.80 | 10.90 |
+| Chronos-2 | 32.49 | 7.43 | **30.36** | **7.60** | **36.04** | **9.60** |
+| Chronos-2+exog | 35.12 | 8.02 | 31.76 | 7.92 | 40.11 | 10.68 |
+| Best trained model | 29.19 (SARIMAX) | 6.75 | 23.18 (WeeklyMean) | 5.85 | 27.91 (SARIMAX) | 7.58 |
+
+![Chronos against the trained models](results_chronos/ch_01_compare.png)
+
+![Chronos on the year holdout](results_chronos/ch_02_year_overlay.png)
+
+![Chronos on generation](results_chronos/ch_04_generation.png)
+
+What this shows:
+
+- With temperature as an input, Chronos-2 is the most accurate model on the 356-day
+  demand holdout: MAE 28.2 against 29.2 for SARIMAX, with no training at all.
+- The input set matters more than the model. Temperature alone moves the year-holdout
+  MAE from 32.5 to 28.2. Adding the four flag columns, which are mostly zero, puts it
+  back at 35.1.
+- At 30 days ahead the trained models still win: 5.9% MAPE for the weekly profile
+  against 7.6% for Chronos-2.
+- On generation Chronos-2 is 6th of 11: 9.6% MAPE against 7.6% for SARIMAX. Nine months
+  of history is short for a zero-shot model.
+- The 80% interval is too narrow on the year holdout (63% of the days inside it) and
+  too wide on generation (87%). It shows uncertainty, but it is not calibrated.
+- Chronos-3, the model of the quickstart notebook, needs `torch>=2.7` and
+  `transformers>=5`. PyTorch stopped Intel-macOS builds at 2.2.2, so Chronos-3 cannot
+  run on this machine. Chronos-2 is the newest version that runs here.
+
+Full numbers and the remaining charts: [`results_chronos/report.md`](results_chronos/report.md).
+
+---
+
+## 6. Findings
 
 1. **Feature-based models win.** With temperature, holiday flags and the annual cycle,
-   SARIMAX is best on both series: 6.75% MAPE on demand, 7.58% on generation.
+   SARIMAX is best on both series: 6.75% MAPE on demand, 7.58% on generation. The one
+   exception is the 356-day demand holdout, where Chronos-2 with temperature is better
+   (6.52%).
 2. **The annual cycle is the main signal** in demand. Without it, the same SARIMAX model
    is the weakest model on the generation file.
 3. **Long horizons under-forecast.** Demand for a full year is under-predicted by 15-32
@@ -169,10 +215,13 @@ The gap is positive until mid-November, then flips negative as generation rises.
    (5.9% MAPE), because the level is still inside the training window.
 5. **Trees cannot extrapolate.** LightGBM needs the level as a feature and a
    level-scaled target; without that it lands 34 units low on the year holdout.
+6. **A pretrained model is close, but not a replacement.** Chronos-2 needs no training
+   and wins the long demand holdout by 1 unit of MAE. It loses at 30 days ahead and on
+   generation, and it needs a good covariate set to do well.
 
 ---
 
-## 6. Limits
+## 7. Limits
 
 - One state, 1,298 demand days and 366 generation days. Other states need a rerun.
 - Temperature and holiday flags in the test window are the observed values, not
@@ -180,19 +229,25 @@ The gap is positive until mid-November, then flips negative as generation rises.
 - The generation fuel split is a shares method, not a separate model per fuel.
 - `pyflux` from the original notebooks does not install on Python 3.13, so SARIMAX
   (statsmodels) stands in for the original ARIMAX.
-- No deep models (N-HiTS, Chronos): no `torch` build for this Python.
+- Deep models were tested through Chronos-2 only (section 5), zero-shot. No fine-tuning
+  was done, and other deep models (N-HiTS and similar) were not tested.
 - Price forecasting is out of scope. The optional stage is in `price/run_price.py`
   (2023-2025 IEX data, a different period).
 
 ---
 
-## 7. Reproduce
+## 8. Reproduce
 
 ```bash
 cd Demand-Model/forecast_benchmark
 ../../.venv/bin/python run_benchmark.py                # demand: results/
 ../../.venv/bin/python run_generation.py               # generation: results_generation/
 ../../.venv/bin/python price/run_price.py              # optional price stage: price/results_price/
+
+# Chronos stage, Python 3.12 (no torch build for 3.13 on Intel macOS)
+python3.12 -m venv .venv-chronos
+.venv-chronos/bin/pip install -r requirements-chronos.txt
+.venv-chronos/bin/python run_chronos.py                # Chronos-2: results_chronos/
 ```
 
 Metrics and predictions are written as CSV next to the charts. Outputs are deterministic:
@@ -206,3 +261,6 @@ the random seeds and the LightGBM settings are fixed.
 | `results_generation/gen_metrics.csv` | generation, 90-day holdout |
 | `results_generation/gen_predictions.csv` | generation, actual and every forecast |
 | `results_generation/demand_supply_gap.csv` | demand minus generation, 90 days |
+| `results_chronos/compare_year.csv` | Chronos-2 and every trained model, year holdout |
+| `results_chronos/compare_rolling.csv` | same, rolling 30-day backtest |
+| `results_chronos/compare_generation.csv` | same, generation holdout |

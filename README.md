@@ -33,6 +33,16 @@ Daily demand, Maharashtra, 356-day holdout (2016-12-29 to 2017-12-19):
 
 ![Demand: model comparison](Demand-Model/forecast_benchmark/results/03_metrics_year.png)
 
+### Chronos-2: a pretrained model, no training
+
+Amazon Chronos-2 is a foundation model. Used as it comes, with temperature as an input,
+it is the most accurate model on this holdout: **28.2 MAE and 6.5% MAPE**, against 29.2
+and 6.7% for SARIMAX. It wins by 1 unit on the long holdout only. At 30 days ahead the
+weekly profile is better (5.9% against 7.6%), and on generation SARIMAX is better (7.6%
+against 9.6%).
+
+![Chronos against the trained models](Demand-Model/forecast_benchmark/results_chronos/ch_01_compare.png)
+
 Daily generation, Maharashtra, 90-day holdout (2016-10-03 to 2016-12-31):
 
 | Model | MAE | MAPE |
@@ -72,5 +82,15 @@ cd Demand-Model/forecast_benchmark
 The price stage is optional and separate: `../../.venv/bin/python price/run_price.py`
 writes to `price/results_price/`.
 
+The Chronos stage needs PyTorch, which has no build for Python 3.13 on Intel macOS, so
+it runs in its own Python 3.12 environment:
+
+```bash
+python3.12 -m venv .venv-chronos
+.venv-chronos/bin/pip install -r requirements-chronos.txt
+.venv-chronos/bin/python run_chronos.py               # Chronos-2 -> results_chronos/
+```
+
 Metrics, predictions, charts and a written report are written to the `results/` and
-`results_generation/` folders. The scripts are deterministic.
+`results_generation/` folders, and the Chronos results to `results_chronos/`. The
+trained scripts are deterministic.
