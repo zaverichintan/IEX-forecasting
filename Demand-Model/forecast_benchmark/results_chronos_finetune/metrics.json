@@ -1,0 +1,107 @@
+{
+  "model": "amazon/chronos-2",
+  "finetune": {
+    "h90": {
+      "pred_len": 90,
+      "ctx": 512,
+      "minutes": 9.3
+    },
+    "h356": {
+      "pred_len": 356,
+      "ctx": 256,
+      "minutes": 10.1
+    }
+  },
+  "metrics": {
+    "Chronos-2+temp": {
+      "MAE": 28.1634,
+      "RMSE": 33.1558,
+      "MAPE_%": 6.5202,
+      "sMAPE_%": 6.6722,
+      "MASE": 1.4016,
+      "R2": 0.19,
+      "Bias": 15.5417,
+      "coverage_80": 63.2022
+    },
+    "SARIMAX+exog": {
+      "MAE": 29.1874,
+      "RMSE": 34.4846,
+      "MAPE_%": 6.7465,
+      "sMAPE_%": 6.9799,
+      "MASE": 1.4525,
+      "R2": 0.1238,
+      "Bias": 20.7355,
+      "coverage_80": NaN
+    },
+    "Ridge(+exog,lags)": {
+      "MAE": 29.5376,
+      "RMSE": 35.3635,
+      "MAPE_%": 6.8444,
+      "sMAPE_%": 7.0204,
+      "MASE": 1.47,
+      "R2": 0.0785,
+      "Bias": 16.353,
+      "coverage_80": NaN
+    },
+    "LightGBM(+exog,lags)": {
+      "MAE": 29.8354,
+      "RMSE": 35.6148,
+      "MAPE_%": 6.9615,
+      "sMAPE_%": 7.1201,
+      "MASE": 1.4848,
+      "R2": 0.0654,
+      "Bias": 14.9703,
+      "coverage_80": NaN
+    },
+    "Chronos-2+temp fine-tuned (h90)": {
+      "MAE": 32.0988,
+      "RMSE": 36.9784,
+      "MAPE_%": 7.6735,
+      "sMAPE_%": 7.6404,
+      "MASE": 1.5974,
+      "R2": -0.0075,
+      "Bias": 4.965,
+      "coverage_80": NaN
+    },
+    "Chronos-2": {
+      "MAE": 32.4864,
+      "RMSE": 39.5549,
+      "MAPE_%": 7.4251,
+      "sMAPE_%": 7.7177,
+      "MASE": 1.6167,
+      "R2": -0.1528,
+      "Bias": 21.9165,
+      "coverage_80": 59.2697
+    },
+    "Chronos-2+temp fine-tuned (h356)": {
+      "MAE": 32.6619,
+      "RMSE": 36.8789,
+      "MAPE_%": 7.8384,
+      "sMAPE_%": 7.807,
+      "MASE": 1.6255,
+      "R2": -0.0021,
+      "Bias": 5.4169,
+      "coverage_80": 38.2022
+    },
+    "AutoARIMA": {
+      "MAE": 35.1558,
+      "RMSE": 44.476,
+      "MAPE_%": 7.9508,
+      "sMAPE_%": 8.3418,
+      "MASE": 1.7496,
+      "R2": -0.4575,
+      "Bias": 24.8238,
+      "coverage_80": NaN
+    },
+    "WeeklyMean": {
+      "MAE": 38.9155,
+      "RMSE": 48.5959,
+      "MAPE_%": 8.7568,
+      "sMAPE_%": 9.2938,
+      "MASE": 1.9367,
+      "R2": -0.7401,
+      "Bias": 32.1811,
+      "coverage_80": NaN
+    }
+  }
+}

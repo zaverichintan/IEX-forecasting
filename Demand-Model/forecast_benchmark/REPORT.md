@@ -196,7 +196,19 @@ What this shows:
   `transformers>=5`. PyTorch stopped Intel-macOS builds at 2.2.2, so Chronos-3 cannot
   run on this machine. Chronos-2 is the newest version that runs here.
 
-Full numbers and the remaining charts: [`results_chronos/report.md`](results_chronos/report.md).
+### Fine-tuning on 2014-2016 did not help
+
+Chronos-2 was also fine-tuned on the 2014-2016 days (LoRA, 600 steps), with a 90-day and a
+356-day training horizon. **Fine-tuning did not help.** Both settings cut the annual
+under-forecast of 2017: total bias falls from 5,533 units (zero-shot with temperature) to
+1,768. But the error rises: MAE 32.1 and 32.7, against 28.2 for zero-shot, because the
+fine-tuned model over-forecasts from June to September. It trades a steady low bias for a
+seasonal error. It does not close the gap, and it does not beat the model it came from.
+
+![Bias per month, fine-tuned against zero-shot](results_chronos_finetune/ft_02_monthly_bias.png)
+
+Full numbers and the remaining charts: [`results_chronos/report.md`](results_chronos/report.md)
+and [`results_chronos_finetune/report.md`](results_chronos_finetune/report.md).
 
 ---
 
@@ -218,6 +230,10 @@ Full numbers and the remaining charts: [`results_chronos/report.md`](results_chr
 6. **A pretrained model is close, but not a replacement.** Chronos-2 needs no training
    and wins the long demand holdout by 1 unit of MAE. It loses at 30 days ahead and on
    generation, and it needs a good covariate set to do well.
+7. **Fine-tuning Chronos-2 did not help.** Training it on 2014-2016 lowers the 2017
+   under-forecast (bias 5,533 to 1,768 units) but raises the error (MAE 28.2 to 32.1),
+   with a new over-forecast from June to September. The 2017 level step is not in the
+   training years, so more training on those years cannot learn it.
 
 ---
 
@@ -229,8 +245,8 @@ Full numbers and the remaining charts: [`results_chronos/report.md`](results_chr
 - The generation fuel split is a shares method, not a separate model per fuel.
 - `pyflux` from the original notebooks does not install on Python 3.13, so SARIMAX
   (statsmodels) stands in for the original ARIMAX.
-- Deep models were tested through Chronos-2 only (section 5), zero-shot. No fine-tuning
-  was done, and other deep models (N-HiTS and similar) were not tested.
+- Deep models were tested through Chronos-2 only (section 5): zero-shot, and one LoRA
+  fine-tune with two settings. Other deep models (N-HiTS and similar) were not tested.
 - Price forecasting is out of scope. The optional stage is in `price/run_price.py`
   (2023-2025 IEX data, a different period).
 
@@ -247,7 +263,8 @@ cd Demand-Model/forecast_benchmark
 # Chronos stage, Python 3.12 (no torch build for 3.13 on Intel macOS)
 python3.12 -m venv .venv-chronos
 .venv-chronos/bin/pip install -r requirements-chronos.txt
-.venv-chronos/bin/python run_chronos.py                # Chronos-2: results_chronos/
+.venv-chronos/bin/python run_chronos.py                # Chronos-2 zero-shot: results_chronos/
+.venv-chronos/bin/python run_chronos_finetune.py       # fine-tune + report: results_chronos_finetune/
 ```
 
 Metrics and predictions are written as CSV next to the charts. Outputs are deterministic:
@@ -264,3 +281,5 @@ the random seeds and the LightGBM settings are fixed.
 | `results_chronos/compare_year.csv` | Chronos-2 and every trained model, year holdout |
 | `results_chronos/compare_rolling.csv` | same, rolling 30-day backtest |
 | `results_chronos/compare_generation.csv` | same, generation holdout |
+| `results_chronos_finetune/ft_compare.csv` | fine-tuned Chronos-2 and every other model, year holdout |
+| `results_chronos_finetune/ft_monthly_bias.csv` | bias per month, fine-tuned and zero-shot |

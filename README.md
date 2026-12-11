@@ -41,6 +41,11 @@ and 6.7% for SARIMAX. It wins by 1 unit on the long holdout only. At 30 days ahe
 weekly profile is better (5.9% against 7.6%), and on generation SARIMAX is better (7.6%
 against 9.6%).
 
+A fine-tune of Chronos-2 on the 2014-2016 days did not help. It cuts the 2017
+under-forecast, but it raises the error (MAE 32.1 against 28.2), so it does not close the
+gap. See
+[`results_chronos_finetune/report.md`](Demand-Model/forecast_benchmark/results_chronos_finetune/report.md).
+
 ![Chronos against the trained models](Demand-Model/forecast_benchmark/results_chronos/ch_01_compare.png)
 
 Daily generation, Maharashtra, 90-day holdout (2016-10-03 to 2016-12-31):
